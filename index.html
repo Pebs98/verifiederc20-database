@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VerifiedERC20 Ecosystem Database — Who's Building with Verified Tokens</title>
+    <meta name="description" content="Comprehensive database of companies, protocols, and teams building with Velodrome's VerifiedERC20 standard for onchain identity-verified DeFi.">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0a0f1a;
+            --bg-card: #0e1525;
+            --bg-row-alt: #0b1220;
+            --accent: #3b82f6;
+            --accent-dim: rgba(59,130,246,0.15);
+            --green: #00d4aa;
+            --blue: #4a9eff;
+            --orange: #ff9f43;
+            --yellow: #ffd93d;
+            --purple: #a78bfa;
+            --text: rgba(255,255,255,0.9);
+            --text-dim: rgba(255,255,255,0.55);
+            --border: rgba(255,255,255,0.08);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6; font-weight: 300;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        header { text-align: center; margin-bottom: 2.5rem; }
+        header h1 { font-size: 2rem; font-weight: 600; margin-bottom: 0.25rem; }
+        header h1 span { color: var(--accent); }
+        header p { color: var(--text-dim); font-size: 0.95rem; max-width: 750px; margin: 0.5rem auto 0; }
+        .collab { color: var(--text-dim); font-size: 0.82rem; margin-top: 0.75rem; }
+        .collab strong { color: var(--text); font-weight: 500; }
+
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2rem; }
+        .stat {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+            padding: 1rem 1.5rem; text-align: center; min-width: 140px;
+        }
+        .stat .num { font-size: 1.75rem; font-weight: 700; color: var(--accent); }
+        .stat .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); }
+
+        .legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; justify-content: center; }
+        .legend-item { display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--text-dim); }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; align-items: center; }
+        .search-box {
+            flex: 1; min-width: 220px; padding: 0.6rem 1rem; background: var(--bg-card);
+            border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+            font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+        }
+        .search-box:focus { border-color: var(--accent); }
+        .search-box::placeholder { color: var(--text-dim); }
+        select {
+            padding: 0.6rem 0.75rem; background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 6px; color: var(--text); font-size: 0.85rem; cursor: pointer; outline: none;
+        }
+        select:focus { border-color: var(--accent); }
+        .reset-btn {
+            padding: 0.6rem 1rem; background: transparent; border: 1px solid var(--border);
+            border-radius: 6px; color: var(--text-dim); cursor: pointer; font-size: 0.85rem; transition: all 0.2s;
+        }
+        .reset-btn:hover { border-color: var(--accent); color: var(--text); }
+        .count-display { color: var(--text-dim); font-size: 0.85rem; margin-left: auto; white-space: nowrap; }
+
+        .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.82rem; table-layout: fixed; }
+        thead { background: var(--bg-card); position: sticky; top: 0; z-index: 2; }
+        th {
+            padding: 0.5rem 0.6rem; text-align: left; font-weight: 600; font-size: 0.7rem;
+            text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim);
+            border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
+            white-space: nowrap; transition: color 0.2s;
+        }
+        th:hover { color: var(--accent); }
+        th .sort-arrow { margin-left: 4px; opacity: 0.4; }
+        th.sorted .sort-arrow { opacity: 1; color: var(--accent); }
+
+        th:nth-child(1), td:nth-child(1) { width: 14%; }
+        th:nth-child(2), td:nth-child(2) { width: 12%; }
+        th:nth-child(3), td:nth-child(3) { width: 11%; }
+        th:nth-child(4), td:nth-child(4) { width: 8%; }
+        th:nth-child(5), td:nth-child(5) { width: 7%; }
+        th:nth-child(6), td:nth-child(6) { width: 44%; }
+        th:nth-child(7), td:nth-child(7) { width: 4%; }
+
+        td {
+            padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border);
+            vertical-align: middle; overflow: hidden; text-overflow: ellipsis;
+        }
+        tr:nth-child(even) { background: var(--bg-row-alt); }
+        tr:hover { background: rgba(59,130,246,0.04); }
+
+        .badge {
+            display: inline-block; padding: 0.12rem 0.4rem; border-radius: 3px;
+            font-size: 0.68rem; font-weight: 500; white-space: nowrap;
+        }
+        .badge-sector { background: rgba(74,158,255,0.15); color: var(--blue); }
+        .badge-role { background: rgba(0,212,170,0.15); color: var(--green); }
+        .badge-status-live { background: rgba(0,212,170,0.15); color: var(--green); }
+        .badge-status-building { background: rgba(167,139,250,0.15); color: var(--purple); }
+        .badge-status-announced { background: rgba(74,158,255,0.15); color: var(--blue); }
+        .badge-status-planned { background: rgba(255,217,61,0.15); color: var(--yellow); }
+        .badge-status-fork { background: rgba(255,159,67,0.15); color: var(--orange); }
+
+        .github-link { color: var(--text-dim); text-decoration: none; transition: color 0.2s; }
+        .github-link:hover { color: var(--accent); }
+        .desc-cell { line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); cursor: help; }
+        .desc-cell:hover { white-space: normal; color: var(--text); }
+        .name-cell { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Info section */
+        .info-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; }
+        .info-section h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--accent); }
+        .info-section p { color: var(--text-dim); font-size: 0.88rem; margin-bottom: 0.5rem; }
+        .info-section ul { color: var(--text-dim); font-size: 0.85rem; margin-left: 1.5rem; margin-bottom: 0.5rem; }
+        .chain-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+        .chain-tag { background: var(--accent-dim); color: var(--accent); padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.72rem; font-weight: 500; }
+
+        footer { text-align: center; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+        footer p { color: var(--text-dim); font-size: 0.8rem; }
+        footer a { color: var(--accent); text-decoration: none; }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            header h1 { font-size: 1.4rem; }
+            .stats { gap: 0.5rem; }
+            .stat { min-width: 100px; padding: 0.75rem; }
+            .stat .num { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>VerifiedERC20 <span>Ecosystem Database</span></h1>
+        <p>Mapping the teams, protocols, and infrastructure building with Velodrome's VerifiedERC20 standard for onchain identity-verified DeFi. Data from GitHub, public announcements, and protocol docs.</p>
+        <div class="collab">A joint standard by <strong>Dromos Labs</strong> (Velodrome/Aerodrome) + <strong>Self.xyz</strong> (ZK identity) + <strong>Celo</strong> &middot; Audited by <strong>ChainSecurity</strong></div>
+    </header>
+
+    <div class="info-section">
+        <h2>What is VerifiedERC20?</h2>
+        <p>An ERC-20 extension with a hook-based verification system for onchain identity and compliance. Token issuers can attach verification hooks (before/after transfer, mint, burn, approve) to reward verified humans over bots and satisfy regulatory requirements (GENIUS Act, MiCA) without breaking DeFi composability.</p>
+        <p><strong>Key features:</strong></p>
+        <ul>
+            <li>Up to 8 hooks per entrypoint with 200k gas limit per hook (safe external calls)</li>
+            <li>Provider-agnostic: supports Self.xyz ZK passports, Coinbase Attestations, World ID</li>
+            <li>ERC20Lockbox for wrapping existing tokens into VerifiedERC20 and back</li>
+            <li>Primary use: boosted LP rewards for verified humans, standard trading for everyone else</li>
+        </ul>
+        <p style="margin-top:0.5rem"><strong>Supported chains (Superchain):</strong></p>
+        <div class="chain-tags">
+            <span class="chain-tag">Optimism</span><span class="chain-tag">Base</span><span class="chain-tag">Celo</span>
+            <span class="chain-tag">Mode</span><span class="chain-tag">Lisk</span><span class="chain-tag">BOB</span>
+            <span class="chain-tag">Fraxtal</span><span class="chain-tag">Soneium</span><span class="chain-tag">Unichain</span>
+            <span class="chain-tag">World Chain</span><span class="chain-tag">Metal</span><span class="chain-tag">Superseed</span>
+            <span class="chain-tag">Ethereum (Q2 2026)</span><span class="chain-tag">Circle Arc (Q2 2026)</span>
+        </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Live</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Building</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Announced</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Planned</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div> Fork / Study</div>
+    </div>
+
+    <div class="controls">
+        <input class="search-box" type="text" id="search" placeholder="Search by name, description, sector...">
+        <select id="filterSector"><option value="">All Sectors</option></select>
+        <select id="filterRole"><option value="">All Roles</option></select>
+        <select id="filterStatus"><option value="">All Status</option></select>
+        <button class="reset-btn" id="resetBtn">Reset</button>
+        <span class="count-display" id="countDisplay"></span>
+    </div>
+
+    <div class="table-wrap">
+        <table id="mainTable">
+            <thead>
+                <tr>
+                    <th data-col="name">Name <span class="sort-arrow">&#9650;</span></th>
+                    <th data-col="sector">Sector <span class="sort-arrow">&#9650;</span></th>
+                    <th data-col="role">Role <span class="sort-arrow">&#9650;</span></th>
+                    <th data-col="status">Status <span class="sort-arrow">&#9650;</span></th>
+                    <th data-col="date">Date <span class="sort-arrow">&#9650;</span></th>
+                    <th data-col="description">Description</th>
+                    <th data-col="github">Link</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <footer>
+        <p>Last updated: March 2026 &middot; Sources: <a href="https://github.com/velodrome-finance/VerifiedERC20" target="_blank">GitHub</a>, <a href="https://blog.dromos.xyz/introducing-metadex03" target="_blank">Dromos Blog</a>, public announcements &middot; Compiled by Cobra HOY Research</p>
+    </footer>
+</div>
+
+<script>
+const DATA = [
+    // ═══════════════════════════════════════════════
+    // CORE DEVELOPERS
+    // ═══════════════════════════════════════════════
+    {name:"Dromos Labs",sector:"DEX / AMM",role:"Core Developer",status:"Live",date:"2025-05",description:"Company behind Velodrome and Aerodrome. Created VerifiedERC20 standard. Building MetaDEX03 with verified pools and Slipstream V3. Founded by Alexander Cutler (Oct 2025).",github:"https://github.com/velodrome-finance/VerifiedERC20",source:"Dromos Blog, The Defiant"},
+    {name:"Velodrome Finance",sector:"DEX / AMM",role:"Core Developer",status:"Live",date:"2025-07",description:"Largest DEX on Optimism. Deployed verified liquidity on Celo (Jul 2025). First protocol to use VerifiedERC20 for boosted LP rewards to Self.xyz-verified humans.",github:"https://github.com/velodrome-finance",source:"Velodrome X"},
+    {name:"Aerodrome Finance",sector:"DEX / AMM",role:"Core Developer",status:"Building",date:"2025-11",description:"Largest DEX on Base. Merging with Velodrome into 'Aero'. Will use VerifiedERC20 via Slipstream V3 for institutional-grade verified pools.",github:"https://github.com/aerodrome-finance",source:"CoinDesk, The Block"},
+    {name:"Self.xyz (Self Protocol)",sector:"Identity / ZK",role:"Co-Developer",status:"Live",date:"2025-05",description:"ZK proof-of-humanity identity layer. Co-developed VerifiedERC20. Provides SelfTransferHook that checks Self Passport SBT for verified human status. 7M+ activated users.",github:"",source:"Self.xyz Blog"},
+    {name:"Celo",sector:"Blockchain (L2)",role:"Co-Developer",status:"Live",date:"2025-04",description:"OP Stack L2 blockchain. Co-developed VerifiedERC20. First chain with verified liquidity pools on Velodrome. Migrated to CEL2 on Optimism Superchain.",github:"",source:"Celo Blog"},
+
+    // ═══════════════════════════════════════════════
+    // SECURITY & AUDIT
+    // ═══════════════════════════════════════════════
+    {name:"ChainSecurity",sector:"Security / Audit",role:"Auditor",status:"Live",date:"2025-06",description:"Audited the VerifiedERC20 contracts. Also audited Velodrome's Superchain Slipstream, Superchain Interoperability, and Superswap Router.",github:"",source:"GitHub README"},
+
+    // ═══════════════════════════════════════════════
+    // IDENTITY / VERIFICATION PROVIDERS (Compatible)
+    // ═══════════════════════════════════════════════
+    {name:"Coinbase Attestations",sector:"Identity / KYC",role:"Verification Provider",status:"Announced",date:"2025-11",description:"KYC-based onchain verification via Ethereum Attestation Service (EAS). Announced as compatible with MetaDEX03 verified pools.",github:"",source:"Dromos Blog"},
+    {name:"World ID (Worldcoin)",sector:"Identity / ZK",role:"Verification Provider",status:"Announced",date:"2025-11",description:"Biometric proof-of-personhood via iris scanning. Announced as compatible with MetaDEX03 verified pools.",github:"",source:"Dromos Blog"},
+
+    // ═══════════════════════════════════════════════
+    // DEFI PROTOCOLS USING SELF-VERIFIED HUMANS
+    // ═══════════════════════════════════════════════
+    {name:"Aave",sector:"DeFi / Lending",role:"Ecosystem Adopter",status:"Live",date:"2025",description:"Boosted yield for ZK-verified humans on Celo. Users who supply USDT and WETH double yield by confirming humanity via Self.xyz. Uses the same ZK identity layer as VerifiedERC20.",github:"",source:"Celo Newsletter, Self.xyz Blog"},
+    {name:"Stabila Foundation",sector:"DeFi / Funding",role:"Ecosystem Adopter",status:"Live",date:"2025",description:"Community-funded initiative sponsoring the Aave+Self verified human yield boost on Celo.",github:"",source:"Self.xyz Blog"},
+
+    // ═══════════════════════════════════════════════
+    // BLOCKCHAIN NETWORKS (Superchain)
+    // ═══════════════════════════════════════════════
+    {name:"Optimism",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2022-06",description:"Root chain for Velodrome. Primary deployment target for VerifiedERC20. Manages all leaf chain deployments across the Superchain.",github:"",source:"Velodrome Docs"},
+    {name:"Base (Coinbase)",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2023",description:"Home of Aerodrome. Coinbase ecosystem integration. Coinbase Ventures invested in Aerodrome and participates in veAERO governance.",github:"",source:"CoinGecko"},
+    {name:"Mode Network",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2024",description:"First Superchain Beta deployment for Velodrome. $2M+ in launch incentives committed.",github:"",source:"Velodrome Medium"},
+    {name:"Lisk",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2024",description:"OP Stack chain focused on Real World Assets. Launch incentives committed for Velodrome deployment.",github:"",source:"Velodrome Medium"},
+    {name:"BOB (Build on Bitcoin)",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2024",description:"Bitcoin Layer 2 for DeFi. Launch incentives committed for Velodrome deployment.",github:"",source:"Velodrome Medium"},
+    {name:"Fraxtal",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2024",description:"DeFi-focused chain by Frax Finance. Super USDT available. FIP-362 governance proposal for Velodrome incentives.",github:"",source:"Frax Governance"},
+    {name:"Soneium (Sony)",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2025",description:"Sony's OP Stack chain. Startale Ventures acquired VELO and max-locked as veVELO for Soneium ecosystem.",github:"",source:"Messari"},
+    {name:"Unichain",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2025",description:"Uniswap's OP Stack chain. Super USDT available via Velodrome.",github:"",source:"Velodrome Medium"},
+    {name:"World Chain",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2025",description:"Worldcoin's OP Stack chain. Super USDT available. World ID integration planned for verified pools.",github:"",source:"Velodrome Medium"},
+    {name:"Metal",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2025",description:"OP Stack chain. Super USDT available via Velodrome.",github:"",source:"Velodrome Medium"},
+    {name:"Superseed",sector:"Blockchain (L2)",role:"Infrastructure",status:"Live",date:"2025",description:"OP Stack chain. Super USDT available via Velodrome.",github:"",source:"Velodrome Medium"},
+    {name:"Ink (Kraken)",sector:"Blockchain (L2)",role:"Infrastructure",status:"Announced",date:"2025",description:"Kraken's OP Stack chain. Referenced as part of the Superchain expansion.",github:"",source:"Velodrome Docs"},
+    {name:"Circle Arc",sector:"Blockchain / Stablecoin",role:"Infrastructure",status:"Planned",date:"2026-Q2",description:"Circle's network. Aero expansion to Circle's Arc planned for Q2 2026.",github:"",source:"CoinDesk"},
+    {name:"Ethereum Mainnet",sector:"Blockchain (L1)",role:"Infrastructure",status:"Planned",date:"2026-Q2",description:"Aero full launch on Ethereum mainnet planned for Q2 2026 with Slipstream V3 and verified pools.",github:"",source:"CoinDesk, The Block"},
+
+    // ═══════════════════════════════════════════════
+    // INFRASTRUCTURE PARTNERS
+    // ═══════════════════════════════════════════════
+    {name:"Chainlink",sector:"Oracle / Infra",role:"Infrastructure",status:"Live",date:"2025",description:"Powers Super USDT price feeds and cross-chain messaging across 10 Superchain networks alongside Velodrome.",github:"",source:"CryptoNews"},
+    {name:"Hyperlane",sector:"Interoperability",role:"Infrastructure",status:"Live",date:"2025",description:"Cross-chain messaging for Super USDT launch across Superchain networks with Velodrome and Chainlink.",github:"",source:"CryptoNews"},
+    {name:"OpenZeppelin",sector:"Security / Infra",role:"Dependency",status:"Live",date:"2025-05",description:"VerifiedERC20 extends OpenZeppelin's ERC20 implementation. Core dependency of the standard.",github:"",source:"GitHub"},
+
+    // ═══════════════════════════════════════════════
+    // INVESTORS & STRATEGIC PARTNERS
+    // ═══════════════════════════════════════════════
+    {name:"Coinbase Ventures",sector:"Investment",role:"Investor",status:"Live",date:"2023",description:"Invested in Aerodrome. Participates in veAERO governance. Coinbase One rewards integration.",github:"",source:"CoinGecko"},
+    {name:"Startale Ventures",sector:"Investment",role:"Investor",status:"Live",date:"2025",description:"Strategic VELO acquisition and max-locking as veVELO for the Soneium ecosystem.",github:"",source:"Messari"},
+
+    // ═══════════════════════════════════════════════
+    // ECOSYSTEM / ADJACENT PROTOCOLS
+    // ═══════════════════════════════════════════════
+    {name:"Google Cloud",sector:"Cloud / Infra",role:"Ecosystem Adopter",status:"Live",date:"2026-01",description:"Integrated Self Protocol ZK proof-of-humanity into Google Web3 Celo Sepolia testnet faucets. Verified users get 10x more testnet tokens.",github:"",source:"BusinessWire"},
+    {name:"Talent Protocol",sector:"Identity / Social",role:"Ecosystem Adopter",status:"Live",date:"2025",description:"Uses Self Protocol for identity verification. Part of the Self.xyz verified identity ecosystem that VerifiedERC20 plugs into.",github:"",source:"Self.xyz Blog"},
+    {name:"Lemonade Social",sector:"Identity / Social",role:"Ecosystem Adopter",status:"Live",date:"2025",description:"Uses Self Protocol for identity verification. Part of the Self.xyz ecosystem.",github:"",source:"Self.xyz Blog"},
+
+    // ═══════════════════════════════════════════════
+    // GITHUB FORKS
+    // ═══════════════════════════════════════════════
+    {name:"moara-ops (Prospera-Vest)",sector:"RWA / Metaverse",role:"Fork",status:"Fork",date:"2025-12",description:"Co-founder of Prospera-Vest and enftr. Principal MSF member at MetaverseStandards. Forked VerifiedERC20 (no modifications).",github:"https://github.com/moara-ops/VerifiedERC20",source:"GitHub"},
+    {name:"Avcii16",sector:"Development",role:"Fork",status:"Fork",date:"2025-09",description:"Learning fork. 1 star. No modifications to upstream code.",github:"https://github.com/Avcii16/VerifiedERC20",source:"GitHub"},
+    {name:"0xnehasingh",sector:"Development",role:"Inspired Project",status:"Building",date:"2025",description:"Senior Blockchain Engineer. Lists VerifiedERC20-style project in profile: 'a token contract integrated with a KYC registry to ensure compliance before executing transactions.'",github:"https://github.com/0xnehasingh",source:"GitHub Profile"},
+
+    // ═══════════════════════════════════════════════
+    // COMPETING / COMPARABLE STANDARDS
+    // ═══════════════════════════════════════════════
+    {name:"Coinbase Verified Pools",sector:"DEX / AMM",role:"Competing Standard",status:"Live",date:"2025-03",description:"KYC-verified liquidity pools on Uniswap v4 via hooks on Base. Uses Coinbase's centralized KYC. VerifiedERC20 differs by supporting multiple ZK verification stacks.",github:"https://github.com/coinbase/verifications",source:"Coinbase"},
+    {name:"ERC-3643 (T-REX / Tokeny)",sector:"Security Tokens",role:"Competing Standard",status:"Live",date:"2018",description:"Full security token lifecycle standard with ONCHAINID identity. Gates every transfer for compliance. VerifiedERC20 focuses on DeFi rewards boosting rather than transfer gating.",github:"https://github.com/TokenySolutions/T-REX",source:"ERC3643.org"},
+    {name:"Aave Arc (Discontinued)",sector:"DeFi / Lending",role:"Competing Standard",status:"Announced",date:"2021",description:"Permissioned lending pools with Fireblocks KYC. Only reached ~$8M TVL before discontinuation. Similar concept to VerifiedERC20 verified pools.",github:"",source:"Aave Docs"},
+];
+
+const tbody = document.getElementById('tableBody');
+const searchEl = document.getElementById('search');
+const filterSector = document.getElementById('filterSector');
+const filterRole = document.getElementById('filterRole');
+const filterStatus = document.getElementById('filterStatus');
+const countDisplay = document.getElementById('countDisplay');
+const resetBtn = document.getElementById('resetBtn');
+
+function statusBadgeClass(s) {
+    return {Live:'badge-status-live',Building:'badge-status-building',Announced:'badge-status-announced',Planned:'badge-status-planned',Fork:'badge-status-fork'}[s] || 'badge-status-announced';
+}
+
+function buildFilters() {
+    const sets = {sector:new Set(), role:new Set(), status:new Set()};
+    DATA.forEach(d => { sets.sector.add(d.sector); sets.role.add(d.role); sets.status.add(d.status); });
+    const fill = (sel, set) => [...set].sort().forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+    fill(filterSector, sets.sector); fill(filterRole, sets.role); fill(filterStatus, sets.status);
+}
+
+function buildStats() {
+    const el = document.getElementById('stats');
+    const total = DATA.length;
+    const live = DATA.filter(d => d.status === 'Live').length;
+    const chains = DATA.filter(d => d.sector.includes('Blockchain')).length;
+    const core = DATA.filter(d => d.role === 'Core Developer' || d.role === 'Co-Developer').length;
+    const items = [{num:total,label:'Total Entities'},{num:live,label:'Live / Active'},{num:chains,label:'Chains'},{num:core,label:'Core Developers'}];
+    el.innerHTML = items.map(i => `<div class="stat"><div class="num">${i.num}</div><div class="label">${i.label}</div></div>`).join('');
+}
+
+function renderTable(data) {
+    tbody.innerHTML = data.map(d => `<tr>
+        <td class="name-cell">${d.name}</td>
+        <td><span class="badge badge-sector">${d.sector}</span></td>
+        <td><span class="badge badge-role">${d.role}</span></td>
+        <td><span class="badge ${statusBadgeClass(d.status)}">${d.status}</span></td>
+        <td style="white-space:nowrap">${d.date}</td>
+        <td class="desc-cell">${d.description}</td>
+        <td>${d.github ? `<a class="github-link" href="${d.github}" target="_blank" rel="noopener">Repo</a>` : '<span style="color:var(--text-dim)">\u2014</span>'}</td>
+    </tr>`).join('');
+    countDisplay.textContent = `${data.length} of ${DATA.length}`;
+}
+
+function applyFilters() {
+    const q = searchEl.value.toLowerCase();
+    const fs = filterSector.value, fr = filterRole.value, fst = filterStatus.value;
+    const filtered = DATA.filter(d => {
+        if (fs && d.sector !== fs) return false;
+        if (fr && d.role !== fr) return false;
+        if (fst && d.status !== fst) return false;
+        if (q) { const hay = `${d.name} ${d.sector} ${d.role} ${d.description} ${d.status} ${d.source}`.toLowerCase(); if (!hay.includes(q)) return false; }
+        return true;
+    });
+    renderTable(filtered);
+}
+
+let sortCol = 'name', sortAsc = true;
+document.querySelectorAll('th[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+        const col = th.dataset.col;
+        if (col === sortCol) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = true; }
+        document.querySelectorAll('th').forEach(t => t.classList.remove('sorted'));
+        th.classList.add('sorted');
+        th.querySelector('.sort-arrow').textContent = sortAsc ? '\u25B2' : '\u25BC';
+        DATA.sort((a, b) => { const va = (a[col]||'').toLowerCase(), vb = (b[col]||'').toLowerCase(); return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va); });
+        applyFilters();
+    });
+});
+
+searchEl.addEventListener('input', applyFilters);
+filterSector.addEventListener('change', applyFilters);
+filterRole.addEventListener('change', applyFilters);
+filterStatus.addEventListener('change', applyFilters);
+resetBtn.addEventListener('click', () => { searchEl.value=''; filterSector.value=''; filterRole.value=''; filterStatus.value=''; applyFilters(); });
+
+buildFilters(); buildStats();
+DATA.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+renderTable(DATA);
+</script>
+</body>
+</html>
